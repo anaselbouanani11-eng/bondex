@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1d222b" />
+      <stop offset="100%" stop-color="#0f1217" />
+    </linearGradient>
+    <linearGradient id="topFace" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffb067" />
+      <stop offset="100%" stop-color="#e87a2a" />
+    </linearGradient>
+    <linearGradient id="leftFace" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#cfd6e0" />
+      <stop offset="100%" stop-color="#7c8798" />
+    </linearGradient>
+    <linearGradient id="rightFace" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#5d6776" />
+      <stop offset="100%" stop-color="#2c333f" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="46%">
+      <stop offset="0%" stop-color="#e87a2a" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#e87a2a" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#bg)" />
+  <rect width="512" height="512" rx="108" fill="url(#glow)" />
+  <!-- Subtle viewport grid ring -->
+  <ellipse cx="256" cy="396" rx="128" ry="30" fill="#000000" fill-opacity="0.38" />
+  <!-- Isometric 3D beveled cube -->
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <!-- Top face (amber highlight) -->
+    <polygon points="256,104 388,180 256,256 124,180" fill="url(#topFace)" stroke="#ffd3a3" stroke-width="5" />
+    <!-- Left face (cool studio light) -->
+    <polygon points="124,180 256,256 256,404 124,328" fill="url(#leftFace)" stroke="#e6ecf3" stroke-width="4" />
+    <!-- Right face (deep studio shadow) -->
+    <polygon points="388,180 256,256 256,404 388,328" fill="url(#rightFace)" stroke="#707b8c" stroke-width="4" />
+    <!-- Wireframe edge bridge accents -->
+    <line x1="256" y1="256" x2="256" y2="404" stroke="#ffb067" stroke-width="6" />
+    <line x1="124" y1="180" x2="256" y2="256" stroke="#ffcf99" stroke-width="5" />
+    <line x1="388" y1="180" x2="256" y2="256" stroke="#e87a2a" stroke-width="5" />
+    <!-- Selected vertex nodes -->
+    <circle cx="256" cy="104" r="10" fill="#fff7ed" stroke="#e87a2a" stroke-width="5" />
+    <circle cx="256" cy="256" r="11" fill="#fff7ed" stroke="#e87a2a" stroke-width="5" />
+    <circle cx="124" cy="180" r="8" fill="#14171c" stroke="#ffb067" stroke-width="4" />
+    <circle cx="388" cy="180" r="8" fill="#14171c" stroke="#ffb067" stroke-width="4" />
+  </g>
+</svg>

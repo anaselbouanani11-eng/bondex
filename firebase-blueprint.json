@@ -1,0 +1,328 @@
+{
+  "entities": {
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Publicly visible creator profile for the MeshBridge Community Hub (strictly free of private PII such as email).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the creator."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Creator display name."
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique-style short handle."
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Short creative bio."
+        },
+        "avatarColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "maxLength": 7,
+          "description": "Hex accent color for creator avatar badge."
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional https avatar image URL."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Must be true for community directory visibility."
+        },
+        "assetCount": {
+          "type": "integer",
+          "description": "Number of published assets."
+        },
+        "followerCount": {
+          "type": "integer",
+          "description": "Number of followers."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "handle",
+        "bio",
+        "avatarColor",
+        "isPublic",
+        "assetCount",
+        "followerCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Owner-only private user account metadata containing PII such as email.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "CommunityAsset": {
+      "title": "CommunityAsset",
+      "description": "A shared procedural 3D asset blueprint composed of primitive parts stored as native maps/lists.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "authorAvatarColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "maxLength": 7
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "category": {
+          "type": "string",
+          "enum": ["props", "characters", "architecture", "vehicles", "nature", "other"]
+        },
+        "source": {
+          "type": "string",
+          "enum": ["manual", "ai"]
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 8 lowercase tag strings."
+        },
+        "parts": {
+          "type": "array",
+          "description": "1 to 32 procedural 3D part objects."
+        },
+        "partCount": {
+          "type": "integer"
+        },
+        "triangleEstimate": {
+          "type": "integer"
+        },
+        "accentColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "maxLength": 7
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "likeCount": {
+          "type": "integer"
+        },
+        "commentCount": {
+          "type": "integer"
+        },
+        "remixCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "authorId",
+        "authorName",
+        "authorAvatarColor",
+        "title",
+        "description",
+        "category",
+        "source",
+        "tags",
+        "parts",
+        "partCount",
+        "triangleEstimate",
+        "accentColor",
+        "visibility",
+        "likeCount",
+        "commentCount",
+        "remixCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AssetLike": {
+      "title": "AssetLike",
+      "description": "Per-user like document for a community 3D asset.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "assetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "assetId", "createdAt"]
+    },
+    "AssetComment": {
+      "title": "AssetComment",
+      "description": "User comment on a community 3D asset.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "authorAvatarColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "maxLength": 7
+        },
+        "assetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["authorId", "authorName", "authorAvatarColor", "assetId", "body", "createdAt"]
+    },
+    "CreatorFollow": {
+      "title": "CreatorFollow",
+      "description": "Tracks a follower relationship under a creator's public profile.",
+      "type": "object",
+      "properties": {
+        "followerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetUserId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["followerId", "targetUserId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/profiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Public creator profiles browsable in the People tab (no PII)."
+    },
+    "/users_private/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Private owner-only account info storing email."
+    },
+    "/assets/{assetId}": {
+      "schema": { "$ref": "#/entities/CommunityAsset" },
+      "description": "Publicly shared procedural 3D asset blueprints."
+    },
+    "/assets/{assetId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/AssetLike" },
+      "description": "Per-user like marker synced atomically with asset likeCount."
+    },
+    "/assets/{assetId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/AssetComment" },
+      "description": "Public comments on a community 3D asset synced atomically with commentCount."
+    },
+    "/profiles/{userId}/follows/{followerId}": {
+      "schema": { "$ref": "#/entities/CreatorFollow" },
+      "description": "Follower relationship markers synced atomically with followerCount."
+    }
+  }
+}
