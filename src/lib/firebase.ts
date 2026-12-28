@@ -25,10 +25,10 @@ function initDb(): Firestore {
       {
         experimentalForceLongPolling: true,
       },
-      firebaseConfig.firestoreDatabaseId
+      (firebaseConfig as any).firestoreDatabaseId || '(default)'
     );
   } catch {
-    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+    return getFirestore(app, (firebaseConfig as any).firestoreDatabaseId || '(default)');
   }
 }
 
@@ -99,7 +99,8 @@ async function isFirestoreReachable(timeoutMs = 5000): Promise<boolean> {
       : null;
 
   try {
-    const dbPath = `projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents/test/connection`;
+    const dbId = (firebaseConfig as any).firestoreDatabaseId || '(default)';
+    const dbPath = `projects/${firebaseConfig.projectId}/databases/${dbId}/documents/test/connection`;
     const url = `https://firestore.googleapis.com/v1/${dbPath}?key=${encodeURIComponent(firebaseConfig.apiKey)}`;
     const res = await fetch(url, {
       method: 'GET',

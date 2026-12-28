@@ -1,5 +1,6 @@
 import { FolderOpen, Globe, PanelRight, Redo2, Search, Sparkles, Undo2, Wand2 } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton';
+import { GoogleDrivePickerButton } from './GoogleDrivePickerButton';
 import type { AppMode, DockSection, LayoutId, ShadingMode } from '../types';
 
 export type WorkspaceTab = 'layout' | 'modeling' | 'sculpting' | 'paint' | 'shading' | 'export';
@@ -25,6 +26,7 @@ interface StudioTopBarProps {
   onWorkspaceTab: (tab: WorkspaceTab) => void;
   onOpenExport: () => void;
   onOpenInstall?: (device?: 'android' | 'ios' | 'desktop') => void;
+  onLoadModel?: (name: string, content: string) => void;
 }
 
 export function StudioTopBar({
@@ -48,6 +50,7 @@ export function StudioTopBar({
   onWorkspaceTab,
   onOpenExport,
   onOpenInstall,
+  onLoadModel,
 }: StudioTopBarProps) {
   const isBlender = layout === 'blender-split';
 
@@ -75,8 +78,8 @@ export function StudioTopBar({
         paddingRight: 'max(0.5rem, env(safe-area-inset-right))',
       }}
     >
-      {/* Left: Project / File menu trigger */}
-      <div className="flex items-center gap-0.5 min-w-0 shrink-0 py-1">
+      {/* Left: Project / File menu trigger + Google Drive Picker */}
+      <div className="flex items-center gap-1.5 min-w-0 shrink-0 py-1">
         <button
           type="button"
           onClick={onOpenProjects}
@@ -87,6 +90,8 @@ export function StudioTopBar({
           <FolderOpen className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
           <span className="text-[11px] font-semibold truncate">{projectName}</span>
         </button>
+
+        <GoogleDrivePickerButton onLoadModel={onLoadModel || (() => {})} />
       </div>
 
       {/* Center: Compact Blender 5.3 workspace tabs */}

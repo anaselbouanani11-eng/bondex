@@ -1289,6 +1289,22 @@ export default function App() {
           if (isBlenderLayout) setRightSidebarOpen(true);
           else setPanelOpen(true);
         }}
+        onLoadModel={(name, content) => {
+          try {
+            const parsed = JSON.parse(content) as AssetBlueprint;
+            if (parsed && Array.isArray(parsed.parts)) {
+              const built = blueprintToSceneObjects(parsed);
+              setObjects(built.objects);
+              setProjectName(parsed.title || name.replace(/\.[^/.]+$/, ''));
+              setSelectedId(built.rootId);
+              showToast(`Loaded "${name}" from Google Drive`);
+              return;
+            }
+          } catch {
+            // Not a blueprint JSON
+          }
+          showToast(`Loaded ${name} from Google Drive`);
+        }}
       />
 
       {/* Main split workspace row: Resizable Left | Center Viewport | Resizable Right */}
