@@ -58,7 +58,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'uid', 'displayName', 'handle', 'bio', 'avatarColor', 'photoUrl',
-          'isPublic', 'assetCount', 'followerCount', 'createdAt', 'updatedAt'
+          'isPublic', 'assetCount', 'followerCount', 'lastAssetId', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.uid)
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
@@ -66,6 +66,7 @@ service cloud.firestore {
         && data.bio is string && data.bio.size() <= 240
         && isHexColor(data.avatarColor)
         && isOptionalPhotoUrl(data)
+        && (!('lastAssetId' in data) || isValidId(data.lastAssetId))
         && data.isPublic is bool
         && data.assetCount is int && data.assetCount >= 0 && data.assetCount <= 100000
         && data.followerCount is int && data.followerCount >= 0 && data.followerCount <= 10000000
@@ -116,7 +117,7 @@ service cloud.firestore {
           'title', 'description', 'category', 'source', 'tags',
           'parts', 'partCount', 'triangleEstimate', 'accentColor',
           'visibility', 'likeCount', 'commentCount', 'remixCount',
-          'createdAt', 'updatedAt'
+          'lastCommentId', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
         && isValidId(data.authorId)
@@ -135,6 +136,7 @@ service cloud.firestore {
         && data.likeCount is int && data.likeCount >= 0 && data.likeCount <= 10000000
         && data.commentCount is int && data.commentCount >= 0 && data.commentCount <= 10000000
         && data.remixCount is int && data.remixCount >= 0 && data.remixCount <= 10000000
+        && (!('lastCommentId' in data) || isValidId(data.lastCommentId))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -174,13 +176,15 @@ service cloud.firestore {
     // Public Creator Profiles (Zero PII)
     // ---------------------------------------------------------
     match /profiles/{userId} {
-      allow get: if isValidId(userId) && existing().isPublic == true;
+      allow get: if isValidId(userId)
+        && (resource == null ? isOwner(userId) : (existing().isPublic == true || isOwner(userId)));
       allow list: if existing().isPublic == true;
 
       allow create: if isVerified()
         && isValidId(userId)
         && userId == request.auth.uid
         && isValidPublicProfile(incoming())
+        && !('lastAssetId' in incoming())
         && incoming().uid == request.auth.uid
         && incoming().isPublic == true
         && incoming().assetCount == 0
@@ -199,10 +203,21 @@ service cloud.firestore {
           (isOwner(userId)
             && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'handle', 'bio', 'avatarColor', 'photoUrl', 'isPublic', 'updatedAt']))
           ||
-          // Action: Profile owner increments/decrements assetCount when publishing/deleting
+          // Action: Profile owner publishes asset -> atomic assetCount +1 synced with new asset doc
           (isOwner(userId)
-            && incoming().diff(existing()).affectedKeys().hasOnly(['assetCount', 'updatedAt'])
-            && (incoming().assetCount == existing().assetCount + 1 || incoming().assetCount == existing().assetCount - 1))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['assetCount', 'lastAssetId', 'updatedAt'])
+            && ('lastAssetId' in incoming())
+            && incoming().assetCount == existing().assetCount + 1
+            && !exists(/databases/$(database)/documents/assets/$(incoming().lastAssetId))
+            && existsAfter(/databases/$(database)/documents/assets/$(incoming().lastAssetId)))
+          ||
+          // Action: Profile owner deletes asset -> atomic assetCount -1 synced with deleted asset doc
+          (isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['assetCount', 'lastAssetId', 'updatedAt'])
+            && ('lastAssetId' in incoming())
+            && incoming().assetCount == existing().assetCount - 1
+            && exists(/databases/$(database)/documents/assets/$(incoming().lastAssetId))
+            && !existsAfter(/databases/$(database)/documents/assets/$(incoming().lastAssetId)))
           ||
           // Action: Authenticated user follows -> atomic followerCount +1
           (request.auth.uid != userId
@@ -284,6 +299,7 @@ service cloud.firestore {
       allow create: if isVerified()
         && isValidId(assetId)
         && isValidCommunityAsset(incoming())
+        && !('lastCommentId' in incoming())
         && incoming().id == assetId
         && incoming().authorId == request.auth.uid
         && incoming().visibility == 'public'
@@ -292,7 +308,11 @@ service cloud.firestore {
         && incoming().remixCount == 0
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
-        && exists(/databases/$(database)/documents/profiles/$(request.auth.uid));
+        && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+        && incoming().authorName == get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.displayName
+        && getAfter(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.assetCount
+          == get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.assetCount + 1
+        && getAfter(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.lastAssetId == assetId;
 
       allow update: if isVerified()
         && isValidId(assetId)
@@ -318,9 +338,19 @@ service cloud.firestore {
             && exists(/databases/$(database)/documents/assets/$(assetId)/likes/$(request.auth.uid))
             && !existsAfter(/databases/$(database)/documents/assets/$(assetId)/likes/$(request.auth.uid)))
           ||
-          // Action: Comment added/removed -> atomic commentCount delta of ±1
-          (incoming().diff(existing()).affectedKeys().hasOnly(['commentCount', 'updatedAt'])
-            && (incoming().commentCount == existing().commentCount + 1 || incoming().commentCount == existing().commentCount - 1))
+          // Action: Comment added -> atomic commentCount +1 synced with new comment doc
+          (incoming().diff(existing()).affectedKeys().hasOnly(['commentCount', 'lastCommentId', 'updatedAt'])
+            && ('lastCommentId' in incoming())
+            && incoming().commentCount == existing().commentCount + 1
+            && !exists(/databases/$(database)/documents/assets/$(assetId)/comments/$(incoming().lastCommentId))
+            && existsAfter(/databases/$(database)/documents/assets/$(assetId)/comments/$(incoming().lastCommentId)))
+          ||
+          // Action: Comment removed -> atomic commentCount -1 synced with deleted comment doc
+          (incoming().diff(existing()).affectedKeys().hasOnly(['commentCount', 'lastCommentId', 'updatedAt'])
+            && ('lastCommentId' in incoming())
+            && incoming().commentCount == existing().commentCount - 1
+            && exists(/databases/$(database)/documents/assets/$(assetId)/comments/$(incoming().lastCommentId))
+            && !existsAfter(/databases/$(database)/documents/assets/$(assetId)/comments/$(incoming().lastCommentId)))
           ||
           // Action: Someone loads/remixes asset -> remixCount +1
           (incoming().diff(existing()).affectedKeys().hasOnly(['remixCount', 'updatedAt'])
@@ -329,7 +359,11 @@ service cloud.firestore {
 
       allow delete: if isVerified()
         && isValidId(assetId)
-        && existing().authorId == request.auth.uid;
+        && existing().authorId == request.auth.uid
+        && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.assetCount
+          == get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.assetCount - 1
+        && getAfter(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.lastAssetId == assetId;
 
       // Per-user likes subcollection
       match /likes/{userId} {
@@ -361,8 +395,10 @@ service cloud.firestore {
       // Public comments subcollection
       match /comments/{commentId} {
         allow get: if isValidId(assetId) && isValidId(commentId)
+          && exists(/databases/$(database)/documents/assets/$(assetId))
           && get(/databases/$(database)/documents/assets/$(assetId)).data.visibility == 'public';
-        allow list: if get(/databases/$(database)/documents/assets/$(assetId)).data.visibility == 'public';
+        allow list: if exists(/databases/$(database)/documents/assets/$(assetId))
+          && get(/databases/$(database)/documents/assets/$(assetId)).data.visibility == 'public';
 
         allow create: if isVerified()
           && isValidId(assetId)
@@ -370,20 +406,24 @@ service cloud.firestore {
           && isValidAssetComment(incoming())
           && incoming().assetId == assetId
           && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+          && incoming().authorName == get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.displayName
           && exists(/databases/$(database)/documents/assets/$(assetId))
           && getAfter(/databases/$(database)/documents/assets/$(assetId)).data.commentCount
-            == get(/databases/$(database)/documents/assets/$(assetId)).data.commentCount + 1;
+            == get(/databases/$(database)/documents/assets/$(assetId)).data.commentCount + 1
+          && getAfter(/databases/$(database)/documents/assets/$(assetId)).data.lastCommentId == commentId;
 
         allow update: if false;
 
         allow delete: if isVerified()
           && isValidId(assetId)
           && isValidId(commentId)
+          && exists(/databases/$(database)/documents/assets/$(assetId))
           && (existing().authorId == request.auth.uid
             || get(/databases/$(database)/documents/assets/$(assetId)).data.authorId == request.auth.uid)
-          && exists(/databases/$(database)/documents/assets/$(assetId))
           && getAfter(/databases/$(database)/documents/assets/$(assetId)).data.commentCount
-            == get(/databases/$(database)/documents/assets/$(assetId)).data.commentCount - 1;
+            == get(/databases/$(database)/documents/assets/$(assetId)).data.commentCount - 1
+          && getAfter(/databases/$(database)/documents/assets/$(assetId)).data.lastCommentId == commentId;
       }
     }
 

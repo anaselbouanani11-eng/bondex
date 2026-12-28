@@ -410,6 +410,11 @@ Features:
         };
         addFolderToZip(distDir, zip);
       } else {
+        const rawAppUrl = process.env.APP_URL?.trim() || '';
+        const safeAppUrl = /^https?:\/\/[a-zA-Z0-9._:/-]+$/.test(rawAppUrl) ? rawAppUrl : '';
+        const linkHtml = safeAppUrl
+          ? `<p><a href="${safeAppUrl}" style="color:#e87a2a;">Open Live MeshBridge Studio</a></p>`
+          : `<p>Host the built <code>dist/</code> folder or run <code>npm start</code> to launch MeshBridge Studio.</p>`;
         zip.file(
           'index.html',
           `<!DOCTYPE html>
@@ -417,12 +422,11 @@ Features:
 <head>
   <meta charset="UTF-8">
   <title>MeshBridge 3D Studio</title>
-  <meta http-equiv="refresh" content="0;url=https://ais-dev-omg5sfqyat4ayudzei6r55-273487702259.europe-west3.run.app">
 </head>
 <body style="background:#12151b; color:#fff; font-family:sans-serif; text-align:center; padding-top:100px;">
   <h2>MeshBridge 3D Studio</h2>
-  <p>Please run 'npm run build' to generate full static offline assets, or open the live studio below:</p>
-  <p><a href="https://ais-dev-omg5sfqyat4ayudzei6r55-273487702259.europe-west3.run.app" style="color:#e87a2a;">Open Live MeshBridge Studio</a></p>
+  <p>Run <code>npm run build</code> before downloading this archive to include full static offline assets.</p>
+  ${linkHtml}
 </body>
 </html>`
         );

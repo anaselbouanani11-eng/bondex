@@ -302,6 +302,7 @@ export async function publishCommunityAsset(
     batch.set(doc(db, 'assets', assetId), payload);
     batch.update(doc(db, 'profiles', user.uid), {
       assetCount: increment(1),
+      lastAssetId: assetId,
       updatedAt: serverTimestamp(),
     });
     await batch.commit();
@@ -322,6 +323,7 @@ export async function deleteCommunityAsset(assetId: string, authorId: string): P
     batch.delete(doc(db, 'assets', assetId));
     batch.update(doc(db, 'profiles', authorId), {
       assetCount: increment(-1),
+      lastAssetId: assetId,
       updatedAt: serverTimestamp(),
     });
     await batch.commit();
@@ -422,6 +424,7 @@ export async function addAssetComment(
     batch.set(doc(db, 'assets', assetId, 'comments', commentId), payload);
     batch.update(doc(db, 'assets', assetId), {
       commentCount: increment(1),
+      lastCommentId: commentId,
       updatedAt: serverTimestamp(),
     });
     await batch.commit();
@@ -442,6 +445,7 @@ export async function deleteAssetComment(assetId: string, commentId: string): Pr
     batch.delete(doc(db, 'assets', assetId, 'comments', commentId));
     batch.update(doc(db, 'assets', assetId), {
       commentCount: increment(-1),
+      lastCommentId: commentId,
       updatedAt: serverTimestamp(),
     });
     await batch.commit();

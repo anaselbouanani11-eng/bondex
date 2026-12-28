@@ -1,0 +1,11 @@
+rules_version = '2';
+
+// MeshBridge does not currently use Firebase Storage.
+// Deny all direct client read/write access until Storage features are added.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

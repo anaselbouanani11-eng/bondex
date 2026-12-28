@@ -67,8 +67,9 @@ export function handleFirestoreError(
   operationType: OperationType,
   path: string | null
 ): never {
+  const errMsg = error instanceof Error ? error.message : String(error);
   const errInfo: FirestoreErrorInfo = {
-    error: error instanceof Error ? error.message : String(error),
+    error: errMsg,
     authInfo: {
       userId: auth.currentUser?.uid,
       email: auth.currentUser?.email,
@@ -85,7 +86,10 @@ export function handleFirestoreError(
     path,
   };
   console.error('Firestore Error: ', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
+  if (errMsg.toLowerCase().includes('offline')) {
+    throw new Error('Network offline. Please check your connection and try again.');
+  }
+  throw new Error(errMsg);
 }
 
 async function isFirestoreReachable(timeoutMs = 5000): Promise<boolean> {
@@ -118,20 +122,10 @@ async function isFirestoreReachable(timeoutMs = 5000): Promise<boolean> {
 }
 
 async function testConnection() {
-  const reachable = await isFirestoreReachable(5000);
-  if (!reachable) {
-    if (typeof window !== 'undefined') {
-      window.addEventListener('online', () => void testConnection(), { once: true });
-    }
-    return;
-  }
-
   try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-    }
+    await isFirestoreReachable(4000);
+  } catch {
+    // Ignore network test errors
   }
 }
 

@@ -53,6 +53,13 @@
           "type": "integer",
           "description": "Number of followers."
         },
+        "lastAssetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID of the last asset created or deleted to enforce atomic assetCount sync."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -179,6 +186,13 @@
         },
         "remixCount": {
           "type": "integer"
+        },
+        "lastCommentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID of the last comment created or deleted to enforce atomic commentCount sync."
         },
         "createdAt": {
           "type": "string",
